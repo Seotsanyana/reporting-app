@@ -1,0 +1,177 @@
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
+
+/* Add these to your existing App.css */
+
+/* Main app layout */
+.App {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Updated dashboard styles for full-width navbar */
+.dashboard {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.dashboard-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100vw;
+  background: #2c3e50;
+  color: white;
+  padding: 1rem 0;
+  /* Changed from 1rem 2rem to 1rem 0 for full width */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 1000;
+}
+
+.dashboard-header>div {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 2rem;
+  /* Add padding inside the header content */
+}
+
+.dashboard-header h1 {
+  padding: 0 2rem;
+  /* Add padding to the heading */
+  margin: 0;
+}
+
+.dashboard-nav {
+  position: fixed;
+  top: 4rem;
+  /* Assuming header height ~64px */
+  left: 0;
+  right: 0;
+  width: 100vw;
+  background: #34495e;
+  padding: 0;
+  /* Remove side padding for full width */
+  display: flex;
+  gap: 0;
+  z-index: 1000;
+}
+
+.dashboard-nav button {
+  background: none;
+  border: none;
+  color: white;
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  flex: 1;
+  min-width: 120px;
+  text-align: center;
+}
+
+.dashboard-nav button:hover,
+.dashboard-nav button.active {
+  background: #3c5a7a;
+  border-bottom-color: #3498db;
+}
+
+.dashboard-content {
+  padding: 7rem 2rem 2rem;
+  /* 7rem top for header+nav, 2rem bottom for spacing */
+  max-width: 1200px;
+  margin: 0 auto;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Login page adjustments */
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  flex: 1;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .dashboard-nav {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-nav button {
+    flex: 1 0 120px;
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 0;
+  }
+
+  .dashboard-header>div {
+    padding: 0 1rem;
+  }
+
+  .dashboard-header h1 {
+    padding: 0 1rem;
+    text-align: center;
+  }
+}

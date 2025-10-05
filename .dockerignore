@@ -1,0 +1,7 @@
+node_modules
+npm-debug.log
+dist
+luct-reporting-app/node_modules
+Server/node_modules
+.env
+*.log
