@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Login from '../Login';
 import { authAPI } from '../services/api';
@@ -25,7 +25,9 @@ describe('Login Component', () => {
     });
 
     it('renders login form correctly', async () => {
-        render(<Login onLogin={mockOnLogin} />);
+        await act(async () => {
+            render(<Login onLogin={mockOnLogin} />);
+        });
 
         expect(screen.getByText('LUCT Faculty Reporting System')).toBeInTheDocument();
         expect(screen.getByLabelText('User Type:')).toBeInTheDocument();
@@ -51,6 +53,9 @@ describe('Login Component', () => {
     });
 
     it('shows loading state while fetching emails', () => {
+        // Mock fetchEmails to never resolve for this test
+        authAPI.fetchEmails.mockImplementation(() => new Promise(() => { }));
+
         render(<Login onLogin={mockOnLogin} />);
 
         expect(screen.getByText('Loading emails...')).toBeInTheDocument();
@@ -74,13 +79,17 @@ describe('Login Component', () => {
         const emailSelect = screen.getByLabelText('Email:');
         const passwordInput = screen.getByLabelText('Password:');
 
-        await userEvent.selectOptions(userTypeSelect, 'lecturer');
-        await userEvent.selectOptions(emailSelect, 'lecturer@luct.com');
-        await userEvent.type(passwordInput, 'Lecturer123');
+        await act(async () => {
+            await userEvent.selectOptions(userTypeSelect, 'lecturer');
+            await userEvent.selectOptions(emailSelect, 'lecturer@luct.com');
+            await userEvent.type(passwordInput, 'Lecturer123');
+        });
 
         // Submit form
         const submitButton = screen.getByRole('button', { name: 'Login' });
-        await userEvent.click(submitButton);
+        await act(async () => {
+            await userEvent.click(submitButton);
+        });
 
         await waitFor(() => {
             expect(authAPI.login).toHaveBeenCalledWith('lecturer@luct.com', 'Lecturer123', 'lecturer');
@@ -107,12 +116,16 @@ describe('Login Component', () => {
         const emailSelect = screen.getByLabelText('Email:');
         const passwordInput = screen.getByLabelText('Password:');
 
-        await userEvent.selectOptions(emailSelect, 'lecturer@luct.com');
-        await userEvent.type(passwordInput, 'wrongpassword');
+        await act(async () => {
+            await userEvent.selectOptions(emailSelect, 'lecturer@luct.com');
+            await userEvent.type(passwordInput, 'wrongpassword');
+        });
 
         // Submit form
         const submitButton = screen.getByRole('button', { name: 'Login' });
-        await userEvent.click(submitButton);
+        await act(async () => {
+            await userEvent.click(submitButton);
+        });
 
         await waitFor(() => {
             expect(authAPI.login).toHaveBeenCalled();
@@ -136,9 +149,11 @@ describe('Login Component', () => {
         const emailSelect = screen.getByLabelText('Email:');
         const passwordInput = screen.getByLabelText('Password:');
 
-        await userEvent.selectOptions(userTypeSelect, 'lecturer');
-        await userEvent.selectOptions(emailSelect, 'lecturer@luct.com');
-        await userEvent.type(passwordInput, 'testpassword');
+        await act(async () => {
+            await userEvent.selectOptions(userTypeSelect, 'lecturer');
+            await userEvent.selectOptions(emailSelect, 'lecturer@luct.com');
+            await userEvent.type(passwordInput, 'testpassword');
+        });
 
         expect(userTypeSelect.value).toBe('lecturer');
         expect(emailSelect.value).toBe('lecturer@luct.com');

@@ -51,8 +51,9 @@ const Login = ({ onLogin }) => {
                 <h2>LUCT Faculty Reporting System</h2>
                 <form onSubmit={handleRealLogin}>
                     <div className="form-group">
-                        <label>User Type:</label>
+                        <label htmlFor="userType">User Type:</label>
                         <select
+                            id="userType"
                             value={formData.userType}
                             onChange={(e) => setFormData({ ...formData, userType: e.target.value })}
                         >
@@ -64,11 +65,12 @@ const Login = ({ onLogin }) => {
                     </div>
 
                     <div className="form-group">
-                        <label>Email:</label>
+                        <label htmlFor="email">Email:</label>
                         {loading ? (
                             <p>Loading emails...</p>
                         ) : (
                             <select
+                                id="email"
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                 required
@@ -84,8 +86,9 @@ const Login = ({ onLogin }) => {
                     </div>
 
                     <div className="form-group">
-                        <label>Password:</label>
+                        <label htmlFor="password">Password:</label>
                         <input
+                            id="password"
                             type="password"
                             value={formData.password}
                             onChange={(e) => setFormData({ ...formData, password: e.target.value })}

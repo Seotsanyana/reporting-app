@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "home": "https://Seotsanyana.github.io/reporting app/",
+  "home": "https://Seotsanyana.github.io/reporting-app/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

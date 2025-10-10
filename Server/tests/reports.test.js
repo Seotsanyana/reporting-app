@@ -32,7 +32,7 @@ describe('Reports API', () => {
                 actualStudentsPresent: 25,
                 totalRegisteredStudents: 30,
                 venue: 'Room 101',
-                scheduledTime: '10:00 AM',
+                scheduledTime: '10:00:00',
                 topicTaught: 'Variables and Data Types',
                 learningOutcomes: 'Students will understand basic programming concepts',
                 recommendations: 'More practice exercises needed'
@@ -92,7 +92,7 @@ describe('Reports API', () => {
                 actualStudentsPresent: 28,
                 totalRegisteredStudents: 32,
                 venue: 'Room 102',
-                scheduledTime: '11:00 AM',
+                scheduledTime: '11:00:00',
                 topicTaught: 'Arrays and Linked Lists',
                 learningOutcomes: 'Students will understand data structures',
                 recommendations: 'Include more examples'
@@ -102,6 +102,9 @@ describe('Reports API', () => {
                 .post('/api/reports')
                 .set('Authorization', `Bearer ${lecturerToken}`)
                 .send(reportData);
+
+            expect(createResponse.status).toBe(200);
+            expect(createResponse.body).toHaveProperty('reportId');
 
             const reportId = createResponse.body.reportId;
 
