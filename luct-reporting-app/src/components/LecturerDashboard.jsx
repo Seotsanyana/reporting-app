@@ -50,7 +50,7 @@ const LecturerDashboard = ({ onLogout }) => {
 
                 if (coursesResponse.ok) {
                     const coursesData = await coursesResponse.json();
-                    setCourses(coursesData);
+                    setCourses(coursesData.filter(c => c.assigned_lecturer_id == user.id));
                 }
 
                 // Fetch reports for attendance data
@@ -152,6 +152,32 @@ const LecturerDashboard = ({ onLogout }) => {
         }
     };
 
+    const handleExportReport = async (reportId) => {
+        try {
+            const response = await fetch(`http://localhost:5000/api/export/report/${reportId}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                },
+            });
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `report_${reportId}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } else {
+                alert('Failed to export report');
+            }
+        } catch (error) {
+            console.error('Export error:', error);
+            alert('Failed to export report');
+        }
+    };
+
     return (
         <div className="dashboard">
             <header className="dashboard-header">
@@ -176,20 +202,22 @@ const LecturerDashboard = ({ onLogout }) => {
                         <form onSubmit={handleSubmitReport} className="report-form">
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label>Faculty Name:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Faculty Name:</label>
                                     <input
                                         type="text"
                                         value={reportForm.facultyName}
                                         onChange={(e) => setReportForm({ ...reportForm, facultyName: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label>Class Name:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Class Name:</label>
                                     <input
                                         type="text"
                                         value={reportForm.className}
                                         onChange={(e) => setReportForm({ ...reportForm, className: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
@@ -197,20 +225,22 @@ const LecturerDashboard = ({ onLogout }) => {
 
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label>Week of Reporting:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Week of Reporting:</label>
                                     <input
                                         type="text"
                                         value={reportForm.weekOfReporting}
                                         onChange={(e) => setReportForm({ ...reportForm, weekOfReporting: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label>Date of Lecture:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Date of Lecture:</label>
                                     <input
                                         type="date"
                                         value={reportForm.dateOfLecture}
                                         onChange={(e) => setReportForm({ ...reportForm, dateOfLecture: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
@@ -218,20 +248,22 @@ const LecturerDashboard = ({ onLogout }) => {
 
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label>Course Name:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Course Name:</label>
                                     <input
                                         type="text"
                                         value={reportForm.courseName}
                                         onChange={(e) => setReportForm({ ...reportForm, courseName: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label>Course Code:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Course Code:</label>
                                     <input
                                         type="text"
                                         value={reportForm.courseCode}
                                         onChange={(e) => setReportForm({ ...reportForm, courseCode: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
@@ -239,20 +271,22 @@ const LecturerDashboard = ({ onLogout }) => {
 
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label>Actual Students Present:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Actual Students Present:</label>
                                     <input
                                         type="number"
                                         value={reportForm.actualStudentsPresent}
                                         onChange={(e) => setReportForm({ ...reportForm, actualStudentsPresent: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label>Total Registered Students:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Total Registered Students:</label>
                                     <input
                                         type="number"
                                         value={reportForm.totalRegisteredStudents}
                                         onChange={(e) => setReportForm({ ...reportForm, totalRegisteredStudents: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
@@ -260,53 +294,86 @@ const LecturerDashboard = ({ onLogout }) => {
 
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label>Venue:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Venue:</label>
                                     <input
                                         type="text"
                                         value={reportForm.venue}
                                         onChange={(e) => setReportForm({ ...reportForm, venue: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label>Scheduled Time:</label>
+                                    <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Scheduled Time:</label>
                                     <input
                                         type="time"
                                         value={reportForm.scheduledTime}
                                         onChange={(e) => setReportForm({ ...reportForm, scheduledTime: e.target.value })}
+                                        style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                         required
                                     />
                                 </div>
                             </div>
 
                             <div className="form-group">
-                                <label>Topic Taught:</label>
+                                <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Topic Taught:</label>
                                 <textarea
                                     value={reportForm.topicTaught}
                                     onChange={(e) => setReportForm({ ...reportForm, topicTaught: e.target.value })}
+                                    style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                     required
                                 />
                             </div>
 
                             <div className="form-group">
-                                <label>Learning Outcomes:</label>
+                                <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Learning Outcomes:</label>
                                 <textarea
                                     value={reportForm.learningOutcomes}
                                     onChange={(e) => setReportForm({ ...reportForm, learningOutcomes: e.target.value })}
+                                    style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                     required
                                 />
                             </div>
 
                             <div className="form-group">
-                                <label>Recommendations:</label>
+                                <label style={{ color: 'black', display: 'block', marginBottom: '0.5rem' }}>Recommendations:</label>
                                 <textarea
                                     value={reportForm.recommendations}
                                     onChange={(e) => setReportForm({ ...reportForm, recommendations: e.target.value })}
+                                    style={{ color: 'black', backgroundColor: 'white', border: '1px solid #ccc', padding: '0.5rem', width: '100%', display: 'block' }}
                                 />
                             </div>
 
                             <button type="submit" className="btn btn-primary">Submit Report</button>
                         </form>
+
+                        <h4>My Submitted Reports</h4>
+                        <table className="reports-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Course</th>
+                                    <th>Class</th>
+                                    <th>Status</th>
+                                    <th>Export</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {reports.length > 0 ? reports.map(report => (
+                                    <tr key={report.id}>
+                                        <td>{report.date_of_lecture}</td>
+                                        <td>{report.course_name}</td>
+                                        <td>{report.class_name}</td>
+                                        <td>Submitted</td>
+                                        <td><button onClick={() => handleExportReport(report.id)}>Export to Excel</button></td>
+                                    </tr>
+                                )) : (
+                                    <tr>
+                                        <td colSpan="5">No reports submitted yet.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
                     </div>
                 )}
 
@@ -327,7 +394,7 @@ const LecturerDashboard = ({ onLogout }) => {
                                     </div>
                                 ))
                             ) : (
-                                !loading && <p>No classes assigned yet.</p>
+                                !loading && <p>No courses assigned.</p>
                             )}
                         </div>
                     </div>

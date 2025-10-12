@@ -10,20 +10,44 @@ require('dotenv').config();
 const app = express();
 
 // Middleware
-app.use(cors());
+const corsOrigins = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['*'];
+app.use(cors({
+    origin: corsOrigins,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+}));
 app.use(express.json());
 
 // Database connection
 const dbConfig = {
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    port: process.env.DB_PORT
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'luct_reporting',
+    port: process.env.DB_PORT || 3306
 };
 
+// Create database if not exists
+async function createDatabaseIfNotExists() {
+    const tempConnection = await mysql.createConnection({
+        host: dbConfig.host,
+        user: dbConfig.user,
+        password: dbConfig.password,
+        port: dbConfig.port
+    });
+    try {
+        await tempConnection.execute('CREATE DATABASE IF NOT EXISTS luct_reporting');
+        console.log('Database ensured');
+    } catch (error) {
+        console.error('Error creating database:', error);
+    } finally {
+        await tempConnection.end();
+    }
+}
+
 // Create connection pool
-const pool = mysql.createPool(dbConfig);
+let pool;
 
 // JWT authentication middleware
 const authenticateToken = (req, res, next) => {
@@ -285,14 +309,14 @@ app.post('/api/courses', authenticateToken, async (req, res) => {
 // Submit rating
 app.post('/api/ratings', authenticateToken, async (req, res) => {
     try {
-        const { courseId, lecturerId, rating, comments } = req.body;
+        const { courseId, lecturerId, overallRating, teachingQuality, courseMaterial, feedback } = req.body;
 
         const query = `
-            INSERT INTO ratings (course_id, lecturer_id, student_id, rating, comments)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO ratings (course_id, lecturer_id, student_id, rating, overall_rating, teaching_quality, course_material, feedback)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
-        await executeQuery(query, [courseId, lecturerId, req.user.id, rating, comments]);
+        await executeQuery(query, [courseId, lecturerId, req.user.id, overallRating, overallRating, teachingQuality, courseMaterial, feedback]);
 
         res.json({ message: 'Rating submitted successfully' });
     } catch (error) {
@@ -413,8 +437,8 @@ app.get('/api/export/reports', authenticateToken, async (req, res) => {
 app.get('/api/export/courses', authenticateToken, async (req, res) => {
     try {
         const query = `
-            SELECT c.*, u.name as lecturer_name 
-            FROM courses c 
+            SELECT c.*, u.name as lecturer_name
+            FROM courses c
             LEFT JOIN users u ON c.assigned_lecturer_id = u.id
         `;
         const courses = await executeQuery(query);
@@ -426,6 +450,34 @@ app.get('/api/export/courses', authenticateToken, async (req, res) => {
         const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
         res.setHeader('Content-Disposition', 'attachment; filename=courses.xlsx');
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        res.send(buffer);
+
+    } catch (error) {
+        console.error('Export error:', error);
+        res.status(500).json({ error: 'Export failed' });
+    }
+});
+
+// Export single report to Excel
+app.get('/api/export/report/:id', authenticateToken, async (req, res) => {
+    try {
+        const reportId = req.params.id;
+        const query = 'SELECT * FROM lecture_reports WHERE id = ?';
+        const reports = await executeQuery(query, [reportId]);
+
+        if (reports.length === 0) {
+            return res.status(404).json({ error: 'Report not found' });
+        }
+
+        const worksheet = XLSX.utils.json_to_sheet(reports);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Report');
+
+        const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+
+        res.setHeader('Content-Disposition', `attachment; filename=report_${reportId}.xlsx`);
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         res.send(buffer);
@@ -468,7 +520,6 @@ app.get('/api/users/emails', async (req, res) => {
     try {
         const query = `
             SELECT email, user_type FROM users
-            WHERE email IN ('lecturer@luct.com', 'student@luct.com', 'programleader@luct.com', 'principallecturer@luct.com')
             ORDER BY email
         `;
         const users = await executeQuery(query);
@@ -476,6 +527,97 @@ app.get('/api/users/emails', async (req, res) => {
     } catch (error) {
         console.error('Error fetching user emails:', error);
         res.status(500).json({ error: 'Failed to fetch user emails' });
+    }
+});
+
+// Get all lecturers for Program Leader
+app.get('/api/lecturers', authenticateToken, async (req, res) => {
+    try {
+        const query = `
+            SELECT u.id, u.name, u.email,
+                   COUNT(DISTINCT c.id) as courses_count,
+                   COUNT(DISTINCT lr.id) as reports_count,
+                   AVG(r.rating) as avg_rating,
+                   MAX(lr.created_at) as last_report_date
+            FROM users u
+            LEFT JOIN courses c ON u.id = c.assigned_lecturer_id
+            LEFT JOIN lecture_reports lr ON u.id = lr.lecturer_id
+            LEFT JOIN ratings r ON u.id = r.lecturer_id
+            WHERE u.user_type = 'lecturer'
+            GROUP BY u.id, u.name, u.email
+            ORDER BY u.name
+        `;
+        const lecturers = await executeQuery(query);
+        res.json(lecturers);
+    } catch (error) {
+        console.error('Error fetching lecturers:', error);
+        res.status(500).json({ error: 'Failed to fetch lecturers' });
+    }
+});
+
+// Get all classes/schedules for Program Leader
+app.get('/api/classes', authenticateToken, async (req, res) => {
+    try {
+        const query = `
+            SELECT lr.id, lr.course_name, lr.course_code, lr.class_name, lr.venue,
+                   lr.scheduled_time, lr.date_of_lecture, lr.faculty_name as lecturer_name,
+                   lr.actual_students_present, lr.total_registered_students,
+                   c.stream, lr.created_at
+            FROM lecture_reports lr
+            LEFT JOIN courses c ON lr.course_code = c.code
+            ORDER BY lr.created_at DESC
+        `;
+        const classes = await executeQuery(query);
+        res.json(classes);
+    } catch (error) {
+        console.error('Error fetching classes:', error);
+        res.status(500).json({ error: 'Failed to fetch classes' });
+    }
+});
+
+// Get monitoring data for Program Leader
+app.get('/api/monitoring', authenticateToken, async (req, res) => {
+    try {
+        // Get recent reports
+        const reportsQuery = `
+            SELECT lr.*, c.stream
+            FROM lecture_reports lr
+            LEFT JOIN courses c ON lr.course_code = c.code
+            ORDER BY lr.created_at DESC
+            LIMIT 50
+        `;
+        const reports = await executeQuery(reportsQuery);
+
+        // Get recent ratings
+        const ratingsQuery = `
+            SELECT r.*, c.name as course_name, u.name as student_name, l.name as lecturer_name
+            FROM ratings r
+            JOIN courses c ON r.course_id = c.id
+            JOIN users u ON r.student_id = u.id
+            JOIN users l ON r.lecturer_id = l.id
+            ORDER BY r.created_at DESC
+            LIMIT 20
+        `;
+        const ratings = await executeQuery(ratingsQuery);
+
+        // Get recent courses
+        const coursesQuery = `
+            SELECT c.*, u.name as lecturer_name
+            FROM courses c
+            LEFT JOIN users u ON c.assigned_lecturer_id = u.id
+            ORDER BY c.created_at DESC
+            LIMIT 10
+        `;
+        const courses = await executeQuery(coursesQuery);
+
+        res.json({
+            reports,
+            ratings,
+            courses
+        });
+    } catch (error) {
+        console.error('Error fetching monitoring data:', error);
+        res.status(500).json({ error: 'Failed to fetch monitoring data' });
     }
 });
 
@@ -487,21 +629,186 @@ app.get('/api/health', (req, res) => {
     });
 });
 
+// Basic CRUD Endpoints for Items
+
+// GET /api/items - Get all items
+app.get('/api/items', authenticateToken, async (req, res) => {
+    try {
+        const query = 'SELECT * FROM items ORDER BY created_at DESC';
+        const items = await executeQuery(query);
+        res.json(items);
+    } catch (error) {
+        console.error('Error fetching items:', error);
+        res.status(500).json({ error: 'Failed to fetch items' });
+    }
+});
+
+// GET /api/items/:id - Get single item
+app.get('/api/items/:id', authenticateToken, async (req, res) => {
+    try {
+        const itemId = req.params.id;
+        const query = 'SELECT * FROM items WHERE id = ?';
+        const items = await executeQuery(query, [itemId]);
+
+        if (items.length === 0) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+
+        res.json(items[0]);
+    } catch (error) {
+        console.error('Error fetching item:', error);
+        res.status(500).json({ error: 'Failed to fetch item' });
+    }
+});
+
+// POST /api/items - Create new item
+app.post('/api/items', authenticateToken, async (req, res) => {
+    try {
+        const { name, description, price } = req.body;
+
+        if (!name) {
+            return res.status(400).json({ error: 'Name is required' });
+        }
+
+        const query = `
+            INSERT INTO items (name, description, price, created_by)
+            VALUES (?, ?, ?, ?)
+        `;
+
+        const result = await executeQuery(query, [
+            name,
+            description || null,
+            price || 0.00,
+            req.user.id
+        ]);
+
+        res.status(201).json({
+            message: 'Item created successfully',
+            itemId: result.insertId
+        });
+    } catch (error) {
+        console.error('Error creating item:', error);
+        res.status(500).json({ error: 'Failed to create item' });
+    }
+});
+
+// PUT /api/items/:id - Update item
+app.put('/api/items/:id', authenticateToken, async (req, res) => {
+    try {
+        const itemId = req.params.id;
+        const { name, description, price } = req.body;
+
+        if (!name) {
+            return res.status(400).json({ error: 'Name is required' });
+        }
+
+        const query = `
+            UPDATE items
+            SET name = ?, description = ?, price = ?
+            WHERE id = ?
+        `;
+
+        const result = await executeQuery(query, [
+            name,
+            description || null,
+            price || 0.00,
+            itemId
+        ]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+
+        res.json({ message: 'Item updated successfully' });
+    } catch (error) {
+        console.error('Error updating item:', error);
+        res.status(500).json({ error: 'Failed to update item' });
+    }
+});
+
+// DELETE /api/items/:id - Delete item
+app.delete('/api/items/:id', authenticateToken, async (req, res) => {
+    try {
+        const itemId = req.params.id;
+        const query = 'DELETE FROM items WHERE id = ?';
+        const result = await executeQuery(query, [itemId]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+
+        res.json({ message: 'Item deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting item:', error);
+        res.status(500).json({ error: 'Failed to delete item' });
+    }
+});
+
 const os = require('os');
+
+// Seed test users if table empty or doesn't exist
+async function seedUsers() {
+    try {
+        const countQuery = 'SELECT COUNT(*) as count FROM users';
+        const [count] = await pool.execute(countQuery);
+        if (count[0].count === 0) {
+            console.log('Seeding test users...');
+            const testUsers = [
+                { name: 'Lecturer User', email: 'lecturer@luct.com', user_type: 'lecturer', password: await bcrypt.hash('password', 10) },
+                { name: 'Student User', email: 'student@luct.com', user_type: 'student', password: await bcrypt.hash('password', 10) },
+                { name: 'Program Leader', email: 'programleader@luct.com', user_type: 'program_leader', password: await bcrypt.hash('password', 10) },
+                { name: 'Principal Lecturer', email: 'principallecturer@luct.com', user_type: 'principal_lecturer', password: await bcrypt.hash('password', 10) },
+                { name: 'Test User', email: 'testuser@example.com', user_type: 'lecturer', password: await bcrypt.hash('TestPass123', 10) },
+            ];
+            for (const user of testUsers) {
+                await pool.execute('INSERT INTO users (name, email, password, user_type) VALUES (?, ?, ?, ?)', [user.name, user.email, user.password, user.user_type]);
+            }
+            console.log('Seeded test users');
+        }
+    } catch (error) {
+        console.error('Seeding error:', error);
+        if (error.code === 'ER_NO_SUCH_TABLE') {
+            try {
+                await pool.execute(`
+                    CREATE TABLE IF NOT EXISTS users (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        name VARCHAR(255) NOT NULL,
+                        email VARCHAR(255) UNIQUE NOT NULL,
+                        password VARCHAR(255) NOT NULL,
+                        user_type ENUM('student', 'lecturer', 'principal_lecturer', 'program_leader') NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                `);
+                console.log('Created users table');
+                // Retry seeding
+                await seedUsers();
+            } catch (createError) {
+                console.error('Error creating users table:', createError);
+            }
+        }
+    }
+}
 
 // Start server
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
+    createDatabaseIfNotExists().then(() => {
+        pool = mysql.createPool(dbConfig);
+        return seedUsers();
+    }).then(() => {
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
 
-        // Fix localhost URL output for Windows with IPv6 localhost issue
-        let host = 'localhost';
-        if (os.platform() === 'win32') {
-            host = '127.0.0.1';
-        }
+            // Fix localhost URL output for Windows with IPv6 localhost issue
+            let host = 'localhost';
+            if (os.platform() === 'win32') {
+                host = '127.0.0.1';
+            }
 
-        console.log(`API Health: http://${host}:${PORT}/api/health`);
+            console.log(`API Health: http://${host}:${PORT}/api/health`);
+        });
+    }).catch(err => {
+        console.error('Failed to start server:', err);
     });
 }
 

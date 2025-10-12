@@ -4,51 +4,256 @@ const PrincipalLecturerDashboard = ({ user, onLogout }) => {
     const [activeTab, setActiveTab] = useState('courses');
     const [searchTerm, setSearchTerm] = useState('');
     const [courses, setCourses] = useState([]);
+    const [reports, setReports] = useState([]);
+    const [ratings, setRatings] = useState([]);
+    const [monitoringData, setMonitoringData] = useState([]);
+    const [classes, setClasses] = useState([]);
+    const [selectedCourse, setSelectedCourse] = useState(null);
+    const [showModal, setShowModal] = useState(false);
+    const [feedbackText, setFeedbackText] = useState({});
 
-    // Fetch all registered modules (courses) from API or use static data as fallback
+    // Get token from localStorage
+    const token = localStorage.getItem('token');
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+    // Fetch data on component mount
     useEffect(() => {
-        // Simulate API fetch with static data for now
-        const allCourses = [
-            { id: 1, name: "Web Development", code: "CS101", lecturer: "Dr. Molaoa", students: 50, stream: "Computer Science" },
-            { id: 2, name: "Database Systems", code: "CS102", lecturer: "Dr. Johnson", students: 40, stream: "Computer Science" },
-            { id: 3, name: "Computer Design", code: "CS103", lecturer: "Dr. Borotho", students: 45, stream: "Computer Science" },
-            { id: 4, name: "Calculus", code: "MATH101", lecturer: "Dr. Nthunya", students: 60, stream: "Mathematics" },
-            { id: 5, name: "Data Communication", code: "CS120", lecturer: "Dr. Mokete", students: 70, stream: "Information Technology" }
-        ];
-        setCourses(allCourses);
-    }, []);
+        const fetchData = async () => {
+            if (!token || !currentUser.id) return;
+
+            try {
+                // Fetch all courses for principal
+                const coursesResponse = await fetch('http://localhost:5000/api/courses?role=principal', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (coursesResponse.ok) {
+                    const coursesData = await coursesResponse.json();
+                    setCourses(coursesData);
+                }
+
+                // Fetch all reports for principal
+                const reportsResponse = await fetch('http://localhost:5000/api/reports/principal', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (reportsResponse.ok) {
+                    const reportsData = await reportsResponse.json();
+                    setReports(reportsData);
+
+                    // Calculate monitoring data from reports
+                    const calculatedMonitoringData = reportsData.map(report => ({
+                        id: report.id,
+                        course: report.course_name,
+                        lecturer: report.lecturer_name,
+                        date: report.date_of_lecture,
+                        attendance: `${report.actual_students_present}/${report.total_registered_students}`,
+                        attendanceRate: Math.round((report.actual_students_present / report.total_registered_students) * 100)
+                    }));
+                    setMonitoringData(calculatedMonitoringData);
+                }
+
+                // Fetch all ratings for principal
+                const ratingsResponse = await fetch('http://localhost:5000/api/ratings/principal', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (ratingsResponse.ok) {
+                    const ratingsData = await ratingsResponse.json();
+                    setRatings(ratingsData);
+                }
+
+                // Fetch classes data for principal
+                const classesResponse = await fetch('http://localhost:5000/api/classes/principal', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (classesResponse.ok) {
+                    const classesData = await classesResponse.json();
+                    setClasses(classesData);
+                }
+
+            } catch (err) {
+                console.error('Data fetching error:', err);
+            }
+        };
+
+        fetchData();
+    }, [token, currentUser.id]);
 
 
-    const sampleReports = [
-        {
-            id: 1,
-            course: "Web Development",
-            lecturer: "Dr. Smith",
-            date: "2024-01-15",
-            attendance: "45/50",
-            status: "Pending Review"
-        }
-    ];
 
-    // Placeholder content for monitoring, rating, and classes tabs
+
+    // Monitoring content with stat cards and table
     const monitoringContent = (
         <div>
             <h3>Monitoring Overview</h3>
-            <p>Placeholder for monitoring data and analytics.</p>
+            <div className="stats-grid">
+                <div className="stat-card">
+                    <h4>Overall Attendance</h4>
+                    <div className="stat-number">
+                        {monitoringData.length > 0 ? Math.round(monitoringData.reduce((acc, item) => acc + (item.attendanceRate || 0), 0) / monitoringData.length) : 0}%
+                    </div>
+                    <p>Average attendance across all courses</p>
+                </div>
+                <div className="stat-card">
+                    <h4>Low Attendance Alerts</h4>
+                    <div className="stat-number">
+                        {monitoringData.filter(item => (item.attendanceRate || 0) < 70).length}
+                    </div>
+                    <p>Courses with attendance below 70%</p>
+                </div>
+                <div className="stat-card">
+                    <h4>Total Reports</h4>
+                    <div className="stat-number">
+                        {monitoringData.length}
+                    </div>
+                    <p>Monitoring records available</p>
+                </div>
+            </div>
+
+            <h4>Recent Monitoring Records</h4>
+            <div className="table-container">
+                <table className="data-table">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Lecturer</th>
+                            <th>Date</th>
+                            <th>Attendance</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {monitoringData.length > 0 ? monitoringData.slice(0, 10).map(record => (
+                            <tr key={record.id}>
+                                <td>{record.course}</td>
+                                <td>{record.lecturer}</td>
+                                <td>{record.date}</td>
+                                <td>{record.attendance || 'N/A'}</td>
+                                <td>
+                                    <span className={`status ${record.attendanceRate >= 70 ? 'good' : 'low'}`}>
+                                        {record.attendanceRate >= 70 ? 'Good' : 'Low'}
+                                    </span>
+                                </td>
+                            </tr>
+                        )) : (
+                            <tr>
+                                <td colSpan="5">No monitoring data available.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 
+    // Rating content with average rating cards and recent feedback
     const ratingContent = (
         <div>
             <h3>Rating Overview</h3>
-            <p>Placeholder for rating statistics and feedback summaries.</p>
+            <div className="stats-grid">
+                <div className="stat-card">
+                    <h4>Average Rating</h4>
+                    <div className="stat-number">
+                        {ratings.length > 0 ? (ratings.reduce((acc, item) => acc + (item.rating || 0), 0) / ratings.length).toFixed(1) : 0}
+                        <span className="stars">
+                            {'★'.repeat(Math.round(ratings.length > 0 ? ratings.reduce((acc, item) => acc + (item.rating || 0), 0) / ratings.length : 0))}
+                        </span>
+                    </div>
+                    <p>Overall lecturer rating</p>
+                </div>
+                <div className="stat-card">
+                    <h4>Total Ratings</h4>
+                    <div className="stat-number">
+                        {ratings.length}
+                    </div>
+                    <p>Student feedback received</p>
+                </div>
+                <div className="stat-card">
+                    <h4>High Ratings (4+)</h4>
+                    <div className="stat-number">
+                        {ratings.filter(item => (item.rating || 0) >= 4).length}
+                    </div>
+                    <p>Excellent performance ratings</p>
+                </div>
+            </div>
+
+            <h4>Recent Feedback</h4>
+            <div className="feedback-list">
+                {ratings.length > 0 ? ratings.slice(0, 10).map(rating => (
+                    <div key={rating.id} className="feedback-item">
+                        <div className="feedback-header">
+                            <span className="course-name">{rating.course}</span>
+                            <span className="rating-stars">
+                                {'★'.repeat(rating.rating || 0)}
+                            </span>
+                        </div>
+                        <p className="feedback-text">{rating.feedback || 'No feedback provided.'}</p>
+                        <small className="feedback-date">{rating.date}</small>
+                    </div>
+                )) : (
+                    <p>No ratings available.</p>
+                )}
+            </div>
         </div>
     );
 
+    // Classes content with table and filters
     const classesContent = (
         <div>
             <h3>Classes Overview</h3>
-            <p>Placeholder for class schedules and assignments.</p>
+            <div className="search-box">
+                <input type="text" placeholder="Search classes..." />
+                <button>Search</button>
+            </div>
+
+            <div className="table-container">
+                <table className="data-table">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Lecturer</th>
+                            <th>Schedule</th>
+                            <th>Room</th>
+                            <th>Students</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {classes.length > 0 ? classes.map(cls => (
+                            <tr key={cls.id} className="class-row">
+                                <td>{cls.course}</td>
+                                <td>{cls.lecturer}</td>
+                                <td>{cls.schedule}</td>
+                                <td>{cls.room}</td>
+                                <td>{cls.students}</td>
+                                <td>
+                                    <span className={`status ${cls.status?.toLowerCase() || 'active'}`}>
+                                        {cls.status || 'Active'}
+                                    </span>
+                                </td>
+                            </tr>
+                        )) : (
+                            <tr>
+                                <td colSpan="6">No classes available.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 
@@ -59,9 +264,80 @@ const PrincipalLecturerDashboard = ({ user, onLogout }) => {
         course.stream.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    // Export to Excel functionality placeholder
+    // Export to CSV functionality
     const handleExportExcel = () => {
-        alert('Export to Excel functionality is not implemented yet.');
+        if (filteredCourses.length === 0) {
+            alert('No courses to export.');
+            return;
+        }
+
+        const csvContent = [
+            ['Course Name', 'Course Code', 'Lecturer', 'Students', 'Stream'],
+            ...filteredCourses.map(course => [
+                course.name,
+                course.code,
+                course.lecturer,
+                course.students,
+                course.stream
+            ])
+        ].map(row => row.join(',')).join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'courses.csv');
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    // Handle view course details
+    const handleViewCourse = (course) => {
+        setSelectedCourse(course);
+        setShowModal(true);
+    };
+
+    // Close modal
+    const closeModal = () => {
+        setShowModal(false);
+        setSelectedCourse(null);
+    };
+
+    // Handle submit feedback
+    const handleSubmitFeedback = async (reportId) => {
+        const text = feedbackText[reportId];
+        if (!text || !text.trim()) {
+            alert('Please enter feedback text.');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:5000/api/feedback', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    reportId,
+                    lecturerId: currentUser.id,
+                    feedbackText: text.trim()
+                })
+            });
+
+            if (response.ok) {
+                alert('Feedback submitted successfully.');
+                setFeedbackText({ ...feedbackText, [reportId]: '' });
+                // Optionally refetch reports to update status
+            } else {
+                alert('Failed to submit feedback.');
+            }
+        } catch (err) {
+            console.error('Feedback submission error:', err);
+            alert('Error submitting feedback.');
+        }
     };
 
     return (
@@ -118,7 +394,7 @@ const PrincipalLecturerDashboard = ({ user, onLogout }) => {
                                             <td>{course.students}</td>
                                             <td>{course.stream}</td>
                                             <td>
-                                                <button className="btn btn-sm btn-primary">View</button>
+                                                <button className="btn btn-sm btn-primary" onClick={() => handleViewCourse(course)}>View</button>
                                             </td>
                                         </tr>
                                     ))}
@@ -137,7 +413,7 @@ const PrincipalLecturerDashboard = ({ user, onLogout }) => {
                         </div>
 
                         <div className="reports-list">
-                            {sampleReports.map(report => (
+                            {reports.length > 0 ? reports.map(report => (
                                 <div key={report.id} className="report-card">
                                     <div className="report-header">
                                         <h4>{report.course}</h4>
@@ -149,11 +425,18 @@ const PrincipalLecturerDashboard = ({ user, onLogout }) => {
                                     <p><strong>Date:</strong> {report.date}</p>
                                     <p><strong>Attendance:</strong> {report.attendance}</p>
                                     <div className="feedback-section">
-                                        <textarea placeholder="Add your feedback..." rows="3"></textarea>
-                                        <button className="btn btn-primary">Submit Feedback</button>
+                                        <textarea
+                                            placeholder="Add your feedback..."
+                                            rows="3"
+                                            value={feedbackText[report.id] || ''}
+                                            onChange={(e) => setFeedbackText({ ...feedbackText, [report.id]: e.target.value })}
+                                        />
+                                        <button className="btn btn-primary" onClick={() => handleSubmitFeedback(report.id)}>Submit Feedback</button>
                                     </div>
                                 </div>
-                            ))}
+                            )) : (
+                                <p>No reports available.</p>
+                            )}
                         </div>
                     </div>
                 )}
@@ -162,6 +445,26 @@ const PrincipalLecturerDashboard = ({ user, onLogout }) => {
                 {activeTab === 'rating' && ratingContent}
                 {activeTab === 'classes' && classesContent}
             </div>
+
+            {/* Course Details Modal */}
+            {showModal && selectedCourse && (
+                <div className="modal-overlay" onClick={closeModal}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Course Details</h2>
+                            <button className="modal-close" onClick={closeModal}>×</button>
+                        </div>
+                        <div className="modal-body">
+                            <p><strong>Course Name:</strong> {selectedCourse.name}</p>
+                            <p><strong>Course Code:</strong> {selectedCourse.code}</p>
+                            <p><strong>Lecturer:</strong> {selectedCourse.lecturer}</p>
+                            <p><strong>Students:</strong> {selectedCourse.students}</p>
+                            <p><strong>Stream:</strong> {selectedCourse.stream}</p>
+                            <p><strong>Description:</strong> {selectedCourse.description || 'No description available.'}</p>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

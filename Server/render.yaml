@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: luct-reporting-api
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        value: your-super-secret-jwt-key-change-this-in-production
+      - key: CORS_ORIGIN
+        value: https://luct-reporting-app.surge.sh
+      - key: DB_HOST
+        fromSecret: db_host
+      - key: DB_USER
+        fromSecret: db_user
+      - key: DB_PASSWORD
+        fromSecret: db_password
+      - key: DB_NAME
+        fromSecret: db_name
+      - key: DB_PORT
+        value: 3306
+    secrets:
+      - key: db_host
+        value: your-mysql-host
+      - key: db_user
+        value: your-mysql-username
+      - key: db_password
+        value: your-mysql-password
+      - key: db_name
+        value: your-database-name

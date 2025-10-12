@@ -3,51 +3,208 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
-// Users to seed. Passwords can be overridden via environment variables (e.g., SEED_PASSWORD_LECTURER)
+// Users to seed with specific passwords
 const users = [
   {
     name: 'Lecturer',
     email: 'lecturer@luct.com',
     user_type: 'lecturer',
-    envKey: 'SEED_PASSWORD_LECTURER'
+    password: 'Lecturer123'
   },
   {
     name: 'Student',
     email: 'student@luct.com',
     user_type: 'student',
-    envKey: 'SEED_PASSWORD_STUDENT'
+    password: 'Student123'
   },
   {
     name: 'Program Leader',
     email: 'programleader@luct.com',
     user_type: 'program_leader',
-    envKey: 'SEED_PASSWORD_PROGRAM_LEADER'
+    password: 'Programleader123'
   },
   {
     name: 'Principal Lecturer',
     email: 'principallecturer@luct.com',
     user_type: 'principal_lecturer',
-    envKey: 'SEED_PASSWORD_PRINCIPAL_LECTURER'
+    password: 'Principallecturer123'
+  },
+  {
+    name: 'Dr. John Smith',
+    email: 'johnsmith@luct.com',
+    user_type: 'lecturer',
+    password: 'Lecturer123'
+  },
+  {
+    name: 'Prof. Jane Doe',
+    email: 'janedoe@luct.com',
+    user_type: 'lecturer',
+    password: 'Lecturer123'
   }
 ];
 
-const defaultPassword = process.env.SEED_DEFAULT_PASSWORD || 'Password123!';
+// Sample courses
+const courses = [
+  {
+    name: 'Introduction to Programming',
+    code: 'CS101',
+    credits: 3,
+    stream: 'Computer Science',
+    assigned_lecturer_id: 1 // Lecturer User
+  },
+  {
+    name: 'Data Structures and Algorithms',
+    code: 'CS201',
+    credits: 4,
+    stream: 'Computer Science',
+    assigned_lecturer_id: 5 // Dr. John Smith
+  },
+  {
+    name: 'C++ Programming',
+    code: 'CS301',
+    credits: 3,
+    stream: 'Computer Science',
+    assigned_lecturer_id: 6 // Prof. Jane Doe
+  },
+  {
+    name: 'Web Development',
+    code: 'CS401',
+    credits: 3,
+    stream: 'Computer Science',
+    assigned_lecturer_id: 1 // Lecturer User
+  },
+  {
+    name: 'Software Engineering',
+    code: 'CS501',
+    credits: 4,
+    stream: 'Computer Science',
+    assigned_lecturer_id: 5 // Dr. John Smith
+  }
+];
+
+// Sample lecture reports
+const lectureReports = [
+  {
+    faculty_name: 'Dr. Mokete',
+    class_name: 'CS201-A',
+    week_of_reporting: 'Week 1',
+    date_of_lecture: '2024-01-15',
+    course_name: 'Data Structures and Algorithms',
+    course_code: 'CS201',
+    lecturer_name: 'Dr. Mokete',
+    actual_students_present: 35,
+    total_registered_students: 40,
+    venue: 'Room 101',
+    scheduled_time: '09:00:00',
+    topic_taught: 'Introduction to Arrays and Linked Lists',
+    learning_outcomes: 'Students will understand basic data structures',
+    recommendations: 'More practice exercises needed',
+    lecturer_id: 5
+  },
+  {
+    faculty_name: 'Dr. Martjele',
+    class_name: 'CS301-B',
+    week_of_reporting: 'Week 2',
+    date_of_lecture: '2024-01-16',
+    course_name: 'C++ Programming',
+    course_code: 'CS301',
+    lecturer_name: 'Dr. Martjele',
+    actual_students_present: 28,
+    total_registered_students: 35,
+    venue: 'Room 202',
+    scheduled_time: '11:00:00',
+    topic_taught: 'C++ Variables and Control Structures',
+    learning_outcomes: 'Students will be able to write basic C++ programs',
+    recommendations: 'Include more compilation practice',
+    lecturer_id: 6
+  },
+  {
+    faculty_name: 'Dr. Mofolo',
+    class_name: 'CS101-C',
+    week_of_reporting: 'Week 1',
+    date_of_lecture: '2024-01-17',
+    course_name: 'Introduction to Programming',
+    course_code: 'CS101',
+    lecturer_name: 'Dr. Mofolo',
+    actual_students_present: 42,
+    total_registered_students: 45,
+    venue: 'Room 303',
+    scheduled_time: '14:00:00',
+    topic_taught: 'Programming Fundamentals',
+    learning_outcomes: 'Basic programming concepts covered',
+    recommendations: 'Good attendance, continue as is',
+    lecturer_id: 1
+  },
+  {
+    faculty_name: 'Dr. John Smith',
+    class_name: 'CS501-D',
+    week_of_reporting: 'Week 3',
+    date_of_lecture: '2024-01-18',
+    course_name: 'Software Engineering',
+    course_code: 'CS501',
+    lecturer_name: 'Dr. John Smith',
+    actual_students_present: 30,
+    total_registered_students: 38,
+    venue: 'Room 404',
+    scheduled_time: '10:00:00',
+    topic_taught: 'Agile Development Methodology',
+    learning_outcomes: 'Understanding of agile principles',
+    recommendations: 'Group projects to be assigned',
+    lecturer_id: 5
+  },
+  {
+    faculty_name: 'Dr. Molaoa',
+    class_name: 'CS401-E',
+    week_of_reporting: 'Week 2',
+    date_of_lecture: '2024-01-19',
+    course_name: 'Web Development',
+    course_code: 'CS401',
+    lecturer_name: 'Dr. Molaoa',
+    actual_students_present: 25,
+    total_registered_students: 30,
+    venue: 'Lab 1',
+    scheduled_time: '13:00:00',
+    topic_taught: 'HTML and CSS Basics',
+    learning_outcomes: 'Basic web page creation skills',
+    recommendations: 'More hands-on coding sessions',
+    lecturer_id: 1
+  }
+];
+
+const defaultPassword = process.env.SEED_DEFAULT_PASSWORD || 'password';
 const saltRounds = Number(process.env.SEED_BCRYPT_ROUNDS) || 10;
 
 async function buildSeed() {
   const lines = [];
   lines.push('-- Seed file generated by generate_seed.js');
-  lines.push('-- This file inserts users with bcrypt-hashed passwords.');
+  lines.push('-- This file inserts users, courses, and lecture reports with bcrypt-hashed passwords.');
   lines.push('SET FOREIGN_KEY_CHECKS = 0;');
 
+  // Insert users
   for (const u of users) {
-    const pwd = process.env[u.envKey] || defaultPassword;
+    const pwd = u.password;
     const hash = await bcrypt.hash(pwd, saltRounds);
 
     // Use INSERT ... ON DUPLICATE KEY UPDATE to allow re-running safely
     const sql = `INSERT INTO users (name, email, password, user_type, created_at) VALUES (${sqlEscape(
       u.name
     )}, ${sqlEscape(u.email)}, ${sqlEscape(hash)}, ${sqlEscape(u.user_type)}, NOW()) ON DUPLICATE KEY UPDATE password=VALUES(password), name=VALUES(name), user_type=VALUES(user_type);`;
+    lines.push(sql);
+  }
+
+  // Insert courses
+  for (const c of courses) {
+    const sql = `INSERT INTO courses (name, code, credits, stream, assigned_lecturer_id, created_by, created_at) VALUES (${sqlEscape(
+      c.name
+    )}, ${sqlEscape(c.code)}, ${c.credits}, ${sqlEscape(c.stream)}, ${c.assigned_lecturer_id}, 4, NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name), credits=VALUES(credits), stream=VALUES(stream), assigned_lecturer_id=VALUES(assigned_lecturer_id);`;
+    lines.push(sql);
+  }
+
+  // Insert lecture reports
+  for (const r of lectureReports) {
+    const sql = `INSERT INTO lecture_reports (faculty_name, class_name, week_of_reporting, date_of_lecture, course_name, course_code, lecturer_name, actual_students_present, total_registered_students, venue, scheduled_time, topic_taught, learning_outcomes, recommendations, lecturer_id, created_at) VALUES (${sqlEscape(
+      r.faculty_name
+    )}, ${sqlEscape(r.class_name)}, ${sqlEscape(r.week_of_reporting)}, ${sqlEscape(r.date_of_lecture)}, ${sqlEscape(r.course_name)}, ${sqlEscape(r.course_code)}, ${sqlEscape(r.lecturer_name)}, ${r.actual_students_present}, ${r.total_registered_students}, ${sqlEscape(r.venue)}, ${sqlEscape(r.scheduled_time)}, ${sqlEscape(r.topic_taught)}, ${sqlEscape(r.learning_outcomes)}, ${sqlEscape(r.recommendations)}, ${r.lecturer_id}, NOW()) ON DUPLICATE KEY UPDATE faculty_name=VALUES(faculty_name), class_name=VALUES(class_name), week_of_reporting=VALUES(week_of_reporting);`;
     lines.push(sql);
   }
 

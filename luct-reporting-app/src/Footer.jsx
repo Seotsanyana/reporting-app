@@ -39,7 +39,7 @@ const Footer = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '30px', maxWidth: '1200px', width: '100%' }}>
                             <div>
                                 <h2 style={{ fontWeight: 'bold', fontSize: '24px', margin: '0 0 10px 0', textShadow: '2px 2px 4px rgba(0,0,0,0.5)' }}>
-                                    LUCT REPORTING APP
+                                    LUCT Reporting App
                                 </h2>
                                 <p style={{ fontSize: '16px', margin: '0', opacity: '0.9' }}>
                                     Professional reporting system for faculty and students
@@ -49,20 +49,18 @@ const Footer = () => {
                             <div style={{ display: 'flex', justifyContent: 'center', gap: '80px', flexWrap: 'wrap' }}>
                                 <div>
                                     <h3 style={{ fontWeight: '600', fontSize: '18px', margin: '0 0 15px 0' }}>CONTACT</h3>
-                                    <p style={{ fontSize: '14px', margin: '5px 0' }}>Email: management@luct.com</p>
-                                    <p style={{ fontSize: '14px', margin: '5px 0' }}>Phone: (555) 123-4678</p>
+                                    <p style={{ fontSize: '14px', margin: '5px 0' }}>+266 5001289</p>
                                 </div>
 
                                 <div>
                                     <h3 style={{ fontWeight: '600', fontSize: '18px', margin: '0 0 15px 0' }}>HOURS</h3>
                                     <p style={{ fontSize: '14px', margin: '5px 0' }}>Mon-Fri: 7am-9pm</p>
-                                    <p style={{ fontSize: '14px', margin: '5px 0' }}>Sat-Sun: 8am-10pm</p>
                                 </div>
                             </div>
 
                             <div style={{ borderTop: '1px solid rgba(255,255,255,0.3)', paddingTop: '20px', width: '100%' }}>
                                 <p style={{ fontSize: '13px', margin: '0', opacity: '0.8' }}>
-                                    © 2025 LUCT reporting app. All rights reserved.
+                                    © 2025 LUCT Reporting App. All rights reserved.
                                 </p>
                             </div>
                         </div>

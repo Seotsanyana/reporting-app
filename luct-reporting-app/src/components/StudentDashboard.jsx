@@ -11,8 +11,10 @@ const StudentDashboard = ({ user, onLogout }) => {
     const [ratingForm, setRatingForm] = useState({
         courseId: '',
         lecturerId: '',
-        rating: '',
-        comments: ''
+        overallRating: '',
+        teachingQuality: '',
+        courseMaterial: '',
+        feedback: ''
     });
 
     // Get token from localStorage
@@ -58,8 +60,13 @@ const StudentDashboard = ({ user, onLogout }) => {
             return;
         }
 
-        if (!ratingForm.courseId || !ratingForm.rating) {
-            alert('Please select a course and rating.');
+        if (!ratingForm.courseId || !ratingForm.overallRating) {
+            alert('Please select a course and provide ratings.');
+            return;
+        }
+
+        if (!ratingForm.lecturerId) {
+            alert('This course does not have an assigned lecturer. Cannot submit rating.');
             return;
         }
 
@@ -73,8 +80,10 @@ const StudentDashboard = ({ user, onLogout }) => {
                 body: JSON.stringify({
                     courseId: parseInt(ratingForm.courseId),
                     lecturerId: parseInt(ratingForm.lecturerId),
-                    rating: parseInt(ratingForm.rating),
-                    comments: ratingForm.comments
+                    overallRating: parseInt(ratingForm.overallRating),
+                    teachingQuality: parseInt(ratingForm.teachingQuality) || null,
+                    courseMaterial: parseInt(ratingForm.courseMaterial) || null,
+                    feedback: ratingForm.feedback
                 })
             });
 
@@ -84,12 +93,14 @@ const StudentDashboard = ({ user, onLogout }) => {
                 setRatingForm({
                     courseId: '',
                     lecturerId: '',
-                    rating: '',
-                    comments: ''
+                    overallRating: '',
+                    teachingQuality: '',
+                    courseMaterial: '',
+                    feedback: ''
                 });
             } else {
                 const errorData = await response.json();
-                alert(`Failed to submit rating: ${errorData.message || 'Unknown error'}`);
+                alert(`Failed to submit rating: ${errorData.error || 'Unknown error'}`);
             }
         } catch (error) {
             console.error('Error submitting rating:', error);
@@ -130,15 +141,28 @@ const StudentDashboard = ({ user, onLogout }) => {
                         {error && <p className="error">{error}</p>}
                         <div className="courses-list">
                             {courses.length > 0 ? (
-                                courses.map((course) => (
-                                    <div key={course.id} className="course-card">
-                                        <h4>{course.name}</h4>
-                                        <p><strong>Course Code:</strong> {course.code}</p>
-                                        <p><strong>Credits:</strong> {course.credits}</p>
-                                        <p><strong>Stream:</strong> {course.stream}</p>
-                                        <p><strong>Lecturer:</strong> {course.lecturer_name || 'Not assigned'}</p>
-                                    </div>
-                                ))
+                                <table className="courses-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Course Name</th>
+                                            <th>Code</th>
+                                            <th>Credits</th>
+                                            <th>Stream</th>
+                                            <th>Lecturer</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {courses.map((course) => (
+                                            <tr key={course.id}>
+                                                <td>{course.name}</td>
+                                                <td>{course.code}</td>
+                                                <td>{course.credits}</td>
+                                                <td>{course.stream}</td>
+                                                <td>{course.lecturer_name || 'Not assigned'}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             ) : (
                                 !loading && <p>You are not enrolled in any courses yet.</p>
                             )}
@@ -151,7 +175,7 @@ const StudentDashboard = ({ user, onLogout }) => {
                         <h3>Rate Your Lectures</h3>
                         <div className="rating-form">
                             <div className="form-group">
-                                <label>Select Course:</label>
+                                <label style={{ color: 'black' }}>Select Course:</label>
                                 <select
                                     value={ratingForm.courseId}
                                     onChange={(e) => {
@@ -173,36 +197,69 @@ const StudentDashboard = ({ user, onLogout }) => {
                                 </select>
                             </div>
 
-                            <div className="form-group">
-                                <label>Rating (1-5):</label>
-                                <select
-                                    value={ratingForm.rating}
-                                    onChange={(e) => setRatingForm({ ...ratingForm, rating: e.target.value })}
-                                    required
-                                >
-                                    <option value="">Select rating</option>
-                                    <option value="1">1 - Poor</option>
-                                    <option value="2">2 - Below Average</option>
-                                    <option value="3">3 - Average</option>
-                                    <option value="4">4 - Good</option>
-                                    <option value="5">5 - Excellent</option>
-                                </select>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label style={{ color: 'black' }}>Overall Rating (1-5):</label>
+                                    <select
+                                        value={ratingForm.overallRating}
+                                        onChange={(e) => setRatingForm({ ...ratingForm, overallRating: e.target.value })}
+                                        required
+                                    >
+                                        <option value="">Select overall rating</option>
+                                        <option value="1">1 - Poor</option>
+                                        <option value="2">2 - Below Average</option>
+                                        <option value="3">3 - Average</option>
+                                        <option value="4">4 - Good</option>
+                                        <option value="5">5 - Excellent</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label style={{ color: 'black' }}>Teaching Quality (1-5):</label>
+                                    <select
+                                        value={ratingForm.teachingQuality}
+                                        onChange={(e) => setRatingForm({ ...ratingForm, teachingQuality: e.target.value })}
+                                    >
+                                        <option value="">Select teaching quality</option>
+                                        <option value="1">1 - Poor</option>
+                                        <option value="2">2 - Below Average</option>
+                                        <option value="3">3 - Average</option>
+                                        <option value="4">4 - Good</option>
+                                        <option value="5">5 - Excellent</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label style={{ color: 'black' }}>Course Material (1-5):</label>
+                                    <select
+                                        value={ratingForm.courseMaterial}
+                                        onChange={(e) => setRatingForm({ ...ratingForm, courseMaterial: e.target.value })}
+                                    >
+                                        <option value="">Select course material</option>
+                                        <option value="1">1 - Poor</option>
+                                        <option value="2">2 - Below Average</option>
+                                        <option value="3">3 - Average</option>
+                                        <option value="4">4 - Good</option>
+                                        <option value="5">5 - Excellent</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div className="form-group">
-                                <label>Comments:</label>
+                                <label style={{ color: 'black' }}>Feedback:</label>
                                 <textarea
                                     rows="4"
-                                    value={ratingForm.comments}
-                                    onChange={(e) => setRatingForm({ ...ratingForm, comments: e.target.value })}
-                                    placeholder="Share your feedback about the lecture..."
+                                    value={ratingForm.feedback}
+                                    onChange={(e) => setRatingForm({ ...ratingForm, feedback: e.target.value })}
+                                    placeholder="Share your detailed feedback about the lecture..."
                                 />
                             </div>
 
                             <button
                                 className="btn btn-primary"
                                 onClick={handleSubmitRating}
-                                disabled={!ratingForm.courseId || !ratingForm.rating}
+                                disabled={!ratingForm.courseId || !ratingForm.overallRating}
                             >
                                 Submit Rating
                             </button>
