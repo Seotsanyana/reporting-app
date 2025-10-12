@@ -1,23 +1,87 @@
-name: Deploy Backend to Render
+name: CI/CD Pipeline
 
 on:
   push:
     branches: [ main, master ]
-    paths:
-      - 'Server/**'
-      - '.github/workflows/deploy-backend.yml'
+  pull_request:
+    branches: [ main, master ]
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install backend dependencies
+      run: |
+        cd Server
+        npm ci
+
+    - name: Install frontend dependencies
+      run: |
+        cd luct-reporting-app
+        npm ci
+
+    - name: Run frontend tests
+      run: |
+        cd luct-reporting-app
+        npm run test:run
+
+    - name: Build frontend
+      run: |
+        cd luct-reporting-app
+        npm run build
+
+  deploy-backend:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
     - name: Deploy to Render
       run: |
         curl -X POST \
           -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
           -H "Content-Type: application/json" \
           https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys
+
+  deploy-frontend:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install frontend dependencies
+      run: |
+        cd luct-reporting-app
+        npm ci
+
+    - name: Build frontend
+      run: |
+        cd luct-reporting-app
+        npm run build
+
+    - name: Deploy to Surge
+      run: |
+        cd luct-reporting-app
+        npm run surge:deploy
+      env:
+        SURGE_LOGIN: ${{ secrets.SURGE_LOGIN }}
+        SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
